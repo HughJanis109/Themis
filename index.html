@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c120e">
+  <title>Themis: Solana wallet investigation</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="Databank/solana_token_registry.js" defer></script>
+  <script src="Databank/solana_memecoin_registry.js" defer></script>
+  <script src="Databank/solana_stablecoin_registry.js" defer></script>
+  <script src="Databank/solana_commodity_registry.js" defer></script>
+  <script src="Databank/solana_stock_registry.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Themis home">
+        <span class="brand-mark"><svg class="brand-scale" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v21M10 27h12M6 9h20M16 5 6 9m10-4 10 4M6 9 2 19h8L6 9Zm20 0-4 10h8l-4-10Z"/></svg></span>
+        <span class="brand-copy"><span class="brand-name">Themis<span class="brand-period">.</span></span></span>
+      </a>
+      <div class="workspace-label">PRIVATE SESSIONS</div>
+      <div class="session-switcher">
+        <label class="sr-only" for="session-select">Open or switch investigation</label>
+        <select id="session-select" aria-label="Current investigation session"></select>
+        <div class="session-actions">
+          <button type="button" class="session-action" id="session-create" title="Create session" aria-label="Create session">＋ New</button>
+          <button type="button" class="session-action" id="session-rename" title="Rename session" aria-label="Rename current session">Rename</button>
+          <button type="button" class="session-action danger" id="session-delete" title="Delete session" aria-label="Delete current session">Delete</button>
+        </div>
+        <p class="session-storage-note" id="session-storage-note">Choose or start an investigation. Saved locally, not encrypted.</p>
+      </div>
+      <nav class="navigation" aria-label="Main navigation">
+        <div class="nav-core">
+          <button class="nav-item" data-view="overview"><span class="nav-icon">◫</span> Overview</button>
+          <button class="nav-item" data-view="wallets"><span class="nav-icon">◎</span> Wallets <span class="nav-count" id="wallet-nav-count">0</span></button>
+          <button class="nav-item" data-view="transactions"><span class="nav-icon">↗</span> Transactions <span class="nav-count" id="transaction-nav-count">0</span></button>
+        </div>
+        <details class="navigation-tools" id="navigation-tools">
+          <summary>Investigation tools</summary>
+          <div class="nav-tools-list">
+            <button class="nav-item" data-view="review"><span class="nav-icon">⚑</span> Review queue <span class="nav-count" id="review-nav-count">0</span></button>
+            <button class="nav-item" data-view="connections"><span class="nav-icon">⌘</span> Connections</button>
+            <button class="nav-item" data-view="token"><span class="nav-icon">◇</span> Token activity</button>
+            <button class="nav-item" data-view="library"><span class="nav-icon">▦</span> Token library</button>
+            <button class="nav-item" data-view="report"><span class="nav-icon">▤</span> Investigation report</button>
+          </div>
+        </details>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-card">
+          <span class="privacy-icon">◉</span>
+          <div><strong>PRIVET BY DESIGN</strong><p>CSV files stay on this device. Solscan links open public identifiers externally. Right-click evidence for edit, copy, tags, and export actions.</p></div>
+        </div>
+        <button class="text-button" id="clear-data">Clear current session data</button>
+        <div class="sidebar-version">THEMIS <span>·</span> OFFLINE MODE</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Investigations</span><span class="crumb-slash">/</span><strong id="breadcrumb-current">Overview</strong></div>
+        <div class="topbar-actions">
+          <button type="button" class="global-search-trigger" id="open-global-search" aria-label="Search current investigation" aria-haspopup="dialog" aria-controls="global-search-dialog" aria-keyshortcuts="Control+K Meta+K" title="Search this investigation (Ctrl+K or ⌘K)"><span aria-hidden="true">⌕</span><span class="global-search-label">Find</span><kbd>Ctrl K</kbd></button>
+          <div class="workspace-mode" role="group" aria-label="Workspace detail level">
+            <button type="button" class="workspace-mode-button active" data-workspace-mode="quick" aria-pressed="true">Quick</button>
+            <button type="button" class="workspace-mode-button" data-workspace-mode="advanced" aria-pressed="false">Advanced</button>
+          </div>
+          <span class="offline-pill"><span></span> OFFLINE · LOCAL ONLY</span>
+          <button class="button button-primary" id="open-import" disabled><span>＋</span> Import CSVs</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-start">
+        <div class="page-heading"><div><div class="eyebrow">PRIVATE WORKSPACE · LOCAL SESSIONS</div><h1>Open or start an investigation</h1><p class="page-subtitle">Choose a saved investigation or start a new one. Saved work is not opened automatically.</p></div></div>
+        <article class="panel launch-panel">
+          <div class="panel-heading"><div><div class="eyebrow">YOUR SAVED WORK</div><h2>Investigations on this device</h2></div></div>
+          <div id="start-session-list" class="start-session-list"></div>
+          <div class="launch-footer"><span>Each investigation keeps its imported CSV data separate.</span><button type="button" class="button button-primary" id="start-new-investigation">＋ Start a new investigation</button></div>
+        </article>
+      </section>
+
+      <section class="view" id="view-overview">
+        <div class="page-heading">
+          <div><div class="eyebrow">SOLANA · WALLET INTELLIGENCE</div><h1>Investigation overview</h1><p class="page-subtitle">Bring wallet activity into focus. Keep every clue connected.</p></div>
+          <div class="heading-meta"><span class="status-dot"></span><span id="investigation-status">No data loaded</span></div>
+        </div>
+        <div class="empty-state" id="empty-state">
+          <div class="empty-art"><span>◎</span><i></i><b></b><em></em></div>
+          <div class="eyebrow">YOUR WORKSPACE IS READY</div>
+          <h2>Start with your Solscan exports</h2>
+          <p>Load wallet transaction CSVs and a token CSV to map activity, compare wallets, and spot patterns worth a closer look. Everything runs on this device.</p>
+          <button class="button button-primary" id="empty-import">Import investigation data <span>→</span></button>
+          <div class="empty-footnote"><span>01</span> Add wallet CSVs <span class="step-line"></span><span>02</span> Add token CSV <span class="step-line"></span><span>03</span> Review findings</div>
+        </div>
+        <div id="overview-data" hidden>
+          <div class="metric-grid">
+            <article class="metric-card"><div class="metric-label">WALLETS IN SCOPE <span class="metric-glyph">◎</span></div><div class="metric-value" id="metric-wallets">0</div><div class="metric-note">Unique wallet addresses</div></article>
+            <article class="metric-card"><div class="metric-label">ACTIVITY ROWS <span class="metric-glyph">↗</span></div><div class="metric-value" id="metric-activity">0</div><div class="metric-note" id="metric-activity-note">Across loaded CSVs</div></article>
+            <article class="metric-card"><div class="metric-label">LINKED PAIRS <span class="metric-glyph">⌘</span></div><div class="metric-value" id="metric-links">0</div><div class="metric-note">Shared transactions or counterparties</div></article>
+            <article class="metric-card"><div class="metric-label">REVIEW QUEUE ITEMS <span class="metric-glyph">⚑</span></div><div class="metric-value" id="metric-signals">0</div><div class="metric-note">Evidence-backed checks, not verdicts</div></article>
+          </div>
+          <div class="overview-grid">
+            <article class="panel activity-panel">
+              <div class="panel-heading"><div><div class="eyebrow">AT A GLANCE</div><h2>Wallet activity</h2></div><button class="quiet-link" data-goto="wallets">View all wallets <span>→</span></button></div>
+              <div class="activity-table-wrap"><table><thead><tr><th>WALLET</th><th>ACTIVITY PATTERN</th><th>ROWS</th><th>REVIEW STATUS</th><th></th></tr></thead><tbody id="overview-wallet-rows"></tbody></table></div>
+            </article>
+            <article class="panel signals-panel">
+              <div class="panel-heading"><div><div class="eyebrow">WHAT TO LOOK AT</div><h2>Review signals</h2></div><button class="quiet-link" data-goto="review">Open queue <span>→</span></button></div>
+              <div id="signal-list" class="signal-list"></div>
+              <div class="panel-footnote">Signals highlight patterns in the imported data only. They are not a security or risk verdict.</div>
+            </article>
+          </div>
+          <div class="data-notice"><span>ⓘ</span><div><strong>CSV-only analysis</strong><p>Findings depend on the columns and transaction history present in your exports. Missing rows, labels, or context can change the interpretation.</p></div><button data-goto="report" class="quiet-link">Read methodology →</button></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-wallets">
+        <div class="page-heading"><div><div class="eyebrow">ENTITIES · <span id="wallet-count-eyebrow">0</span> LOADED</div><h1>Wallets</h1><p class="page-subtitle">Open wallets individually or select several in Advanced mode to compare their activity and observed links.</p></div><button class="button button-secondary" id="wallet-import">＋ Add wallet CSVs</button></div>
+        <div class="wallet-tabs" id="wallet-tabs" role="tablist" aria-label="Wallets in this investigation"></div>
+        <section class="panel wallet-tab-summary" id="wallet-tab-summary" hidden></section>
+        <section class="panel wallet-cohort-panel advanced-only" id="wallet-cohort-panel" hidden></section>
+        <div class="panel full-panel" id="wallet-tab-panel">
+          <div class="table-toolbar wallet-table-toolbar"><div class="search-wrap"><span>⌕</span><input id="wallet-search" type="search" placeholder="Search wallet or label…" aria-label="Search wallets"></div><div class="wallet-selection-controls advanced-only"><button type="button" class="quiet-link" id="select-visible-wallets">Select visible</button><button type="button" class="quiet-link" id="clear-wallet-selection" disabled>Clear selection</button><span id="wallet-selection-count" class="table-caption">0 selected</span></div><span class="table-caption" id="wallet-table-caption">Import wallet CSVs to get started</span></div>
+          <div class="table-scroll"><table><thead><tr><th class="advanced-only select-column"><span class="sr-only">Select wallet</span></th><th>WALLET / LABEL</th><th>ACTIVITY PATTERN</th><th>IN</th><th>OUT</th><th>NAMED COUNTERPARTIES</th><th>ROWS</th><th>REVIEW STATUS</th><th></th></tr></thead><tbody id="wallet-table-rows"></tbody></table></div>
+        </div>
+        <div class="wallet-guide"><strong>Reading the status</strong><span class="wallet-status needs-review"><i aria-hidden="true"></i>Review clue</span><span>A rule found something worth checking in these imported rows.</span><span class="wallet-status limited"><i aria-hidden="true"></i>Limited evidence</span><span>There are few rows or no named counterparties to assess.</span><span class="wallet-status no-alert"><i aria-hidden="true"></i>No rule triggered</span><span>No current check matched; this is not proof that a wallet is safe.</span></div>
+      </section>
+
+      <section class="view" id="view-transactions">
+        <div class="page-heading"><div><div class="eyebrow">ACTIVITY · CLASSIFICATION WITH EVIDENCE</div><h1>Transactions</h1><p class="page-subtitle">Open transaction, wallet, and identified token pages on Solscan for follow-up.</p></div><span class="heading-meta" id="transaction-summary">No transactions loaded</span></div>
+        <div class="panel full-panel">
+          <div class="table-toolbar transaction-table-toolbar"><div class="search-wrap"><span>⌕</span><input id="transaction-search" type="search" placeholder="Search signature, wallet, token…" aria-label="Search transactions"></div><label class="transaction-scope advanced-only"><input type="checkbox" id="transactions-selected-only" disabled> Rows involving selected wallets <span id="transaction-selected-wallet-count">0 selected</span></label><span class="table-caption" id="transaction-table-caption">Import wallet or token CSVs to get started</span></div>
+          <div class="table-scroll"><table><thead><tr><th>TIME</th><th>TRANSACTION</th><th>WALLET</th><th>COUNTERPARTY</th><th>CLASSIFICATION</th><th>ASSET</th><th>AMOUNT</th><th>DECIMALS</th><th>REVIEW</th><th></th></tr></thead><tbody id="transaction-table-rows"></tbody></table></div>
+        </div>
+        <p class="footnote">Classification uses only the fields in your exports and local token metadata. Raw Amount fields are scaled only when decimals are known; ordinary Amount fields are treated as already human-readable. Solscan links open in a new tab and send the selected public address or signature to Solscan; use its available export controls for follow-up (internet required). A transaction signature can contain multiple instructions that CSV summaries may not expose.</p>
+      </section>
+
+      <section class="view" id="view-review">
+        <div class="page-heading"><div><div class="eyebrow">INVESTIGATION · PRIORITIZED FOLLOW-UP</div><h1>Review queue</h1><p class="page-subtitle">Evidence-based leads and concrete checks to do next, not accusations or automated verdicts.</p></div><span class="heading-meta" id="review-summary">No review items</span></div>
+        <div class="token-summary-grid" id="review-summary-grid"></div>
+        <div class="review-guide"><strong>How to read this queue</strong><p>Each amber item names the data pattern that triggered it, explains why it may matter, and suggests a next check. These are review prompts, not proof of wrongdoing or a safety score.</p></div>
+        <div class="panel full-panel">
+          <div class="panel-heading"><div><div class="eyebrow">NEXT ACTIONS</div><h2>Items to verify</h2></div></div>
+          <div class="review-queue-list" id="review-queue-list"></div>
+        </div>
+        <div class="review-method">Review clues explain which CSV fields or row patterns triggered them. A repeated transfer pattern can have a legitimate explanation; verify the signature, mint, source rows, and context before drawing conclusions.</div>
+      </section>
+
+      <section class="view" id="view-connections">
+        <div class="page-heading"><div><div class="eyebrow">RELATIONSHIPS · OBSERVED IN YOUR CSVs</div><h1>Wallet and token connections</h1><p class="page-subtitle">Explore loaded wallets, tokens, and the evidence linking them. Drag bubbles to arrange the map.</p></div><span class="heading-meta" id="connection-summary">No investigation selected</span></div>
+        <div class="connection-layout">
+          <article class="panel graph-panel">
+            <div class="panel-heading"><div><div class="eyebrow">ENTITY MAP</div><h2>Investigation relationship map</h2></div><span class="graph-legend"><i></i> Wallet <i class="legend-token"></i> Token <i class="legend-flagged"></i> Flagged <i class="legend-line"></i> Observed link</span></div>
+            <div class="connection-toolbar"><label class="search-wrap"><span>⌕</span><input id="connection-search" type="search" placeholder="Find a wallet or token" aria-label="Search connection map"></label><label class="graph-filter"><input type="checkbox" id="connections-flagged-only"> Follow-up flags only</label><button type="button" class="quiet-link" id="reset-graph-layout">Reset bubble positions</button></div>
+            <div id="network-graph" class="network-graph" aria-label="Interactive wallet and token relationship map"></div>
+            <div id="graph-node-details" class="graph-node-details" aria-live="polite"><span>Select a bubble to inspect its evidence. Right-click for edit, copy, Solscan, tags, or export actions.</span></div>
+            <div class="graph-caption">Larger bubbles have more linked follow-up clues, which means higher review priority, not proof of wrongdoing. Wallet links come from shared transaction signatures or named counterparties. Wallet and token links come from imported rows.</div>
+          </article>
+          <article class="panel link-panel"><div class="panel-heading"><div><div class="eyebrow">EVIDENCE</div><h2>Observed relationships</h2></div></div><div id="connection-list" class="connection-list"></div></article>
+        </div>
+      </section>
+
+      <section class="view" id="view-token">
+        <div class="page-heading"><div><div class="eyebrow">TOKEN · CROSS-REFERENCED ACTIVITY</div><h1>Token activity</h1><p class="page-subtitle">Review imported rows and open token or wallet pages on Solscan for follow-up.</p></div><button class="button button-secondary" id="token-import">＋ Add token CSV</button></div>
+        <div class="token-summary-grid" id="token-summary-grid"></div>
+        <article class="panel full-panel token-panel"><div class="panel-heading"><div><div class="eyebrow">IMPORTED ROWS</div><h2>Token CSV evidence</h2></div><span class="table-caption" id="token-row-caption">No token CSV loaded</span></div><div class="table-scroll"><table><thead><tr><th>TIME</th><th>TRANSACTION TYPE</th><th>TOKEN / MINT</th><th>WALLET</th><th>AMOUNT</th><th>DECIMALS</th><th>SOURCE</th><th></th></tr></thead><tbody id="token-table-rows"></tbody></table></div></article>
+        <div class="empty-inline" id="token-empty"><span class="empty-inline-icon" aria-hidden="true">◇</span><strong>No token CSV loaded</strong><p>Add token activity to cross-reference it against the wallets and transactions in this investigation.</p><button type="button" class="button button-secondary" id="token-import-empty">Add token CSV</button></div>
+      </section>
+
+      <section class="view" id="view-library">
+        <div class="page-heading"><div><div class="eyebrow">LOCAL DATA · SHARED ACROSS SESSIONS</div><h1>Token library</h1><p class="page-subtitle">Browse the offline starter lists and manage your own shared token entries.</p></div><button class="button button-primary" id="token-add">＋ Add token</button></div>
+        <div class="library-tabs" role="tablist" aria-label="Token library registries">
+          <button type="button" class="library-tab active" data-registry-tab="all" role="tab" aria-selected="true">All tokens</button>
+          <button type="button" class="library-tab" data-registry-tab="tokens" role="tab" aria-selected="false">Token registry</button>
+          <button type="button" class="library-tab" data-registry-tab="memecoins" role="tab" aria-selected="false">Memecoins</button>
+          <button type="button" class="library-tab" data-registry-tab="stablecoins" role="tab" aria-selected="false">Stablecoins</button>
+          <button type="button" class="library-tab" data-registry-tab="commodities" role="tab" aria-selected="false">Commodities</button>
+          <button type="button" class="library-tab" data-registry-tab="stocks" role="tab" aria-selected="false">Stocks</button>
+        </div>
+        <article class="panel full-panel registry-panel">
+          <div class="panel-heading"><div><div class="eyebrow" id="registry-eyebrow">OFFLINE STARTER DATA</div><h2 id="registry-title">Solana token library</h2></div><span class="table-caption" id="registry-summary">Loading local registry…</span></div>
+          <div class="table-toolbar"><div class="search-wrap"><span>⌕</span><input id="registry-search" type="search" placeholder="Search name, symbol, mint…" aria-label="Search token library"></div><span class="table-caption" id="registry-source">Bundled offline snapshots + your shared entries</span></div>
+          <div class="table-scroll"><table><thead><tr><th>TOKEN</th><th>MINT ADDRESS</th><th>DECIMALS</th><th>CATEGORY</th><th>VETTING / FLAGS</th><th>DATA SOURCE</th><th>ACTIONS</th></tr></thead><tbody id="registry-table-rows"></tbody></table></div>
+          <div class="panel-footnote">Token names and mint addresses open Solscan in a new tab and send that public mint to Solscan. Starter-list labels and vetting statuses are claims from their supplied data sources, not safety guarantees. User entries and edits are shared across your saved sessions on this device.</div>
+        </article>
+      </section>
+
+      <section class="view" id="view-report">
+        <div class="page-heading"><div><div class="eyebrow">EVIDENCE SUMMARY · LOCAL DRAFT</div><h1>Investigation report</h1><p class="page-subtitle">A readable summary of what the imported data does and does not show.</p></div><button class="button button-primary" id="export-report" disabled>↓ Export report</button></div>
+        <div id="report-content"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="global-search-dialog" class="global-search-dialog" aria-label="Search current investigation">
+    <div class="global-search-header"><div class="eyebrow">QUICK FIND · CURRENT INVESTIGATION</div><form method="dialog" class="dialog-close-form"><button class="icon-close" aria-label="Close search">×</button></form></div>
+    <label class="global-search-input-wrap" for="global-search-input"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" autocomplete="off" placeholder="Search wallets, transactions, tokens…" aria-label="Search wallets, transactions, and tokens"><kbd>ESC</kbd></label>
+    <div id="global-search-results" class="global-search-results" role="group" aria-label="Search results"></div>
+    <div class="global-search-footer"><span><kbd>↑</kbd><kbd>↓</kbd> to navigate <kbd>Enter</kbd> to open</span><span>Search stays on this device</span></div>
+  </dialog>
+
+  <dialog id="import-dialog" class="import-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="icon-close" aria-label="Close import dialog">×</button></form>
+    <div class="eyebrow">LOCAL IMPORT · CSV / JSON</div><h2>Bring in your evidence</h2><p class="dialog-intro">Choose Solscan exports and, optionally, another local Solana token registry. Files are read in this browser only and are not sent anywhere.</p>
+    <label class="upload-zone" for="wallet-files"><span class="upload-icon">◎</span><strong>Wallet transaction CSVs</strong><span>Select one or more files. If a wallet address isn't in a row, the file name is used as its label.</span><span class="button button-secondary upload-button">Choose wallet CSVs</span><input type="file" id="wallet-files" accept=".csv,text/csv" multiple></label>
+    <label class="upload-zone token-upload-zone" for="token-file"><span class="upload-icon">◇</span><strong>Token CSV <span class="optional">OPTIONAL</span></strong><span>Add token or holder rows. Holder/owner addresses are matched exactly against your uploaded wallet CSVs to show token connections.</span><span class="button button-secondary upload-button">Choose token CSV</span><input type="file" id="token-file" accept=".csv,text/csv"></label>
+    <label class="upload-zone metadata-upload-zone" for="metadata-file"><span class="upload-icon">◈</span><strong>Token metadata registry <span class="optional">OPTIONAL</span></strong><span>Load a local CSV or Solana token-list JSON with mint, symbol, and decimals. No network lookup is made.</span><span class="button button-secondary upload-button" id="metadata-file-label">Choose token metadata</span><input type="file" id="metadata-file" accept=".csv,.json,text/csv,application/json"></label>
+    <div class="import-error" id="import-error" role="alert" hidden></div>
+    <div class="format-help"><strong>Column matching</strong><span>Common headers such as Wallet, Owner, From, To, Token, Mint, Program, Type, Raw Amount, Decimals, Timestamp and Tx Hash are recognized. Metadata CSVs need a mint/address, symbol and decimals column; Solana token-list JSON is also supported. Raw Amount is scaled only with known decimals; Amount is assumed human-readable. Price and USD columns are ignored.</span></div>
+    <div class="dialog-footer"><span id="import-selection-status">No files selected</span><button type="button" class="button button-primary" id="process-import" disabled>Analyze selected files <span>→</span></button></div>
+  </dialog>
+
+  <dialog id="session-dialog" class="import-dialog compact-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="icon-close" aria-label="Close session dialog">×</button></form>
+    <div class="eyebrow">LOCAL SESSION</div><h2 id="session-dialog-title">New investigation session</h2>
+    <p class="dialog-intro">Each session keeps its imported activity separate. Session data is saved locally on this device and is not encrypted.</p>
+    <form id="session-form">
+      <label class="form-field"><span>Session name</span><input id="session-name" type="text" maxlength="60" required autocomplete="off" placeholder="e.g. Token launch review"></label>
+      <div class="dialog-footer"><span id="session-form-error" class="form-error" role="alert"></span><button type="submit" class="button button-primary" id="session-save">Create session</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="session-transition-dialog" class="import-dialog compact-dialog">
+    <div class="eyebrow">LOCAL INVESTIGATION</div><h2 id="session-transition-title">Save before continuing?</h2>
+    <p class="dialog-intro" id="session-transition-message">Your changes are auto-saved locally. Save commits the current session; discard restores it to the state it had when opened in this app run. Shared wallet annotations and token-library edits remain global.</p>
+    <div class="dialog-footer session-transition-actions">
+      <button type="button" class="button button-secondary" id="session-transition-cancel">Cancel</button>
+      <button type="button" class="button button-danger" id="session-transition-discard">Discard changes</button>
+      <button type="button" class="button button-primary" id="session-transition-save">Save and continue</button>
+    </div>
+  </dialog>
+
+  <dialog id="token-editor-dialog" class="import-dialog compact-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="icon-close" aria-label="Close token editor">×</button></form>
+    <div class="eyebrow">SHARED TOKEN LIBRARY</div><h2 id="token-editor-title">Add token</h2>
+    <p class="dialog-intro">Changes are stored locally and shared across sessions. Built-in source files remain unchanged.</p>
+    <form id="token-editor-form">
+      <input id="token-edit-mint-original" type="hidden">
+      <label class="form-field"><span>Mint address</span><input id="token-edit-mint" type="text" required autocomplete="off" spellcheck="false" placeholder="Solana mint address"></label>
+      <div class="form-grid">
+        <label class="form-field"><span>Token name</span><input id="token-edit-name" type="text" maxlength="100" autocomplete="off"></label>
+        <label class="form-field"><span>Symbol</span><input id="token-edit-symbol" type="text" maxlength="20" autocomplete="off"></label>
+        <label class="form-field"><span>Decimals (0–255)</span><input id="token-edit-decimals" type="number" min="0" max="255" step="1" required></label>
+        <label class="form-field"><span>Category</span><input id="token-edit-category" type="text" maxlength="40" autocomplete="off" placeholder="memecoin, stablecoin, commodity, stock…"></label>
+      </div>
+      <label class="form-field"><span>Risk flags / notes</span><input id="token-edit-risk" type="text" maxlength="180" autocomplete="off" placeholder="Optional; record evidence, not verdicts"></label>
+      <div class="dialog-footer"><span id="token-form-error" class="form-error" role="alert"></span><button type="submit" class="button button-primary">Save token</button></div>
+    </form>
+  </dialog>
+  <dialog id="wallet-editor-dialog" class="import-dialog compact-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="icon-close" aria-label="Close wallet editor">×</button></form>
+    <div class="eyebrow">SHARED WALLET NOTES</div><h2>Edit wallet details</h2>
+    <p class="dialog-intro">Names, tags, and notes are stored on this device and shared across sessions. Imported wallet addresses are not changed.</p>
+    <form id="wallet-editor-form">
+      <input id="wallet-edit-address" type="hidden">
+      <div id="wallet-edit-address-label" class="wallet-edit-address"></div>
+      <label class="form-field"><span>Display name</span><input id="wallet-edit-name" type="text" maxlength="80" autocomplete="off" placeholder="Optional name"></label>
+      <label class="form-field"><span>Tags (comma-separated)</span><input id="wallet-edit-tags" type="text" maxlength="200" autocomplete="off" placeholder="e.g. exchange, team, verify"></label>
+      <label class="form-field"><span>Investigation notes</span><textarea id="wallet-edit-notes" maxlength="2000" rows="4" placeholder="Record what you observed and where it came from."></textarea></label>
+      <div class="dialog-footer"><span id="wallet-form-error" class="form-error" role="alert"></span><button type="submit" class="button button-primary">Save wallet details</button></div>
+    </form>
+  </dialog>
+  <dialog id="row-editor-dialog" class="import-dialog row-editor-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="icon-close" aria-label="Close row editor">×</button></form>
+    <div class="eyebrow">SESSION-SCOPED CORRECTION</div><h2>Edit imported row</h2>
+    <p class="dialog-intro">Corrections change analysis and reports for this session only. The original imported values remain preserved below and can be restored at any time.</p>
+    <div id="row-source-original" class="row-source-original"></div>
+    <form id="row-editor-form">
+      <input id="row-edit-id" type="hidden">
+      <div class="form-grid row-editor-grid">
+        <label class="form-field"><span>Wallet / owner</span><input id="row-edit-wallet" type="text" required autocomplete="off"></label>
+        <label class="form-field"><span>Counterparty</span><input id="row-edit-counterparty" type="text" autocomplete="off"></label>
+        <label class="form-field"><span>Transaction signature</span><input id="row-edit-tx" type="text" autocomplete="off" spellcheck="false"></label>
+        <label class="form-field"><span>Token label</span><input id="row-edit-token" type="text" autocomplete="off"></label>
+        <label class="form-field"><span>Mint address</span><input id="row-edit-mint" type="text" autocomplete="off" spellcheck="false"></label>
+        <label class="form-field"><span>Transaction type</span><input id="row-edit-type" type="text" autocomplete="off"></label>
+        <label class="form-field"><span>Program</span><input id="row-edit-program" type="text" autocomplete="off"></label>
+        <label class="form-field"><span>Instruction</span><input id="row-edit-instruction" type="text" autocomplete="off"></label>
+        <label class="form-field"><span>Amount (human-readable)</span><input id="row-edit-amount" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="form-field"><span>Raw amount</span><input id="row-edit-raw-amount" type="text" inputmode="numeric" autocomplete="off"></label>
+        <label class="form-field"><span>Decimals</span><input id="row-edit-decimals" type="number" min="0" max="255" step="1"></label>
+        <label class="form-field"><span>Direction</span><select id="row-edit-direction"><option value="unknown">Unknown</option><option value="in">Incoming</option><option value="out">Outgoing</option></select></label>
+        <label class="form-field full-field"><span>Time as shown in the CSV</span><input id="row-edit-time" type="text" autocomplete="off"></label>
+      </div>
+      <div class="dialog-footer row-editor-footer"><button type="button" class="button button-secondary" id="restore-source-row">Restore original values</button><span id="row-form-error" class="form-error" role="alert"></span><button type="submit" class="button button-primary">Save correction</button></div>
+    </form>
+  </dialog>
+  <div id="workspace-context-menu" class="workspace-context-menu" role="menu" aria-label="Selected item actions" hidden></div>
+  <div id="app-notice" class="app-notice" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

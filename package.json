@@ -1,0 +1,62 @@
+{
+  "name": "themis-solana-investigation",
+  "version": "1.0.1",
+  "private": true,
+  "author": "Themis",
+  "description": "Offline-first Solana wallet investigation desktop app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build:win:dir": "electron-builder --win dir --x64",
+    "build:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.themis.solana-investigation",
+    "productName": "Themis",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "session-store.js",
+      "index.html",
+      "app.js",
+      "styles.css",
+      "assets/themis.ico",
+      "Databank/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/themis.ico",
+      "artifactName": "Themis-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Themis",
+      "installerIcon": "assets/themis.ico",
+      "uninstallerIcon": "assets/themis.ico",
+      "installerHeaderIcon": "assets/themis.ico",
+      "include": "installer.nsh",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

@@ -1,0 +1,1 @@
+window.THEMIS_STOCK_REGISTRY = [];

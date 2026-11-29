@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+*.exe
+*.log
+.env
+
+# Personal investigation data
+themis-investigation-*.txt
+themis-wallet-cohort-*.json
